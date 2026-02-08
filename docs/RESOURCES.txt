@@ -1,0 +1,55 @@
+
+ =================================================================================
+                                 DESING RESOURCES
+ =================================================================================
+
+ [FONTS]
+ ---------------------------------------------------------------------------------
+ We use Google Fonts. Include these in your index.html or global CSS.
+
+ 1. Inter (Sans Serif - UI Interface)
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+ 
+ 2. JetBrains Mono (Monospace - Code)
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+ 3. Be Vietnam
+ [ICONS]
+ ---------------------------------------------------------------------------------
+ We use Boxicons for UI icons.
+ 
+ 1. CDN Link (Add to HTML Head)
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+ 2. Usage Example
+    <i class='bx bx-user'></i>
+    <i class='bx bxs-home'></i> (Solid)
+
+
+ [UI LIBRARIES]
+ ---------------------------------------------------------------------------------
+ Preferred libraries for this project structure.
+
+ 1. Animations
+    - AutoAnimate (Zero config)
+      npm install @formkit/auto-animate
+
+    - Motion One (Performance)
+      npm install motion
+
+ 2. Date Handling
+    - Day.js (Lightweight)
+      npm install dayjs
+ 3. Components
+      shacdn svelte
+ [DESIGN SYSTEM TOKENS]
+ ---------------------------------------------------------------------------------
+ See docs/color-scheme.css for CSS Variables.
+ Used Palette: Catppuccin Latte (Light Mode)
+
+ Usage:
+ var(--ctp-blue)
+ var(--ctp-red)
+ var(--ctp-text)
+ var(--ctp-base)
+
