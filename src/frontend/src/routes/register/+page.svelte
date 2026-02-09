@@ -21,11 +21,16 @@
             return;
         }
 
+        const token = window.grecaptcha.getResponse();
+        if (!token) {
+            errorMessage = "Vui lòng xác thực bạn không phải là robot";
+            return;
+        }
+
         loading = true;
         errorMessage = "";
 
-        // Mock recaptcha token for now
-        const res = await register(username, email, password, "test-token");
+        const res = await register(username, email, password, token);
 
         if (res.success) {
             successMessage = "Đăng ký thành công! Đang chuyển hướng...";
@@ -43,6 +48,10 @@
         "Theo dõi tiến độ Band Score real-time",
     ];
 </script>
+
+<svelte:head>
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+</svelte:head>
 
 <main class="min-h-screen flex items-center justify-center pt-24 pb-12 px-4">
     <div class="absolute inset-0 bg-muted/20 -z-10"></div>
@@ -136,6 +145,14 @@
                             class="h-11"
                         />
                     </div>
+
+                    <div class="flex justify-center my-2">
+                        <div
+                            class="g-recaptcha"
+                            data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
+                        ></div>
+                    </div>
+
                     <Button
                         class="w-full h-11 font-bold mt-2"
                         size="lg"

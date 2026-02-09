@@ -21,12 +21,12 @@ import { PUBLIC_API_URL } from '$env/static/public';
 
 const API_BASE = `${PUBLIC_API_URL}/auth`;
 
-export async function login(username, password) {
+export async function login(email, password) {
     try {
         const res = await fetch(`${API_BASE}/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ email, password })
         });
         
         const data = await res.json();

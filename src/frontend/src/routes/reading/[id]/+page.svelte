@@ -10,6 +10,9 @@
         Highlighter,
         Trash2 as TrashIcon,
         ArrowLeft,
+        ChevronDown,
+        Check,
+        X,
     } from "lucide-svelte";
     import { onMount, onDestroy } from "svelte";
 
@@ -20,6 +23,47 @@
     let submitted = $state(false);
     let passageElement = $state(null);
     let timer;
+
+    const highlightColors = [
+        {
+            id: "yellow",
+            name: "Vàng",
+            class: "bg-yellow-200 dark:bg-yellow-900/50 text-yellow-900 dark:text-yellow-100",
+            hex: "#fef08a",
+        },
+        {
+            id: "green",
+            name: "Xanh lá",
+            class: "bg-green-200 dark:bg-green-900/50 text-green-900 dark:text-green-100",
+            hex: "#bbf7d0",
+        },
+        {
+            id: "blue",
+            name: "Xanh dương",
+            class: "bg-blue-200 dark:bg-blue-900/50 text-blue-900 dark:text-blue-100",
+            hex: "#bfdbfe",
+        },
+        {
+            id: "pink",
+            name: "Hồng",
+            class: "bg-pink-200 dark:bg-pink-900/50 text-pink-900 dark:text-pink-100",
+            hex: "#fbcfe8",
+        },
+        {
+            id: "orange",
+            name: "Cam",
+            class: "bg-orange-200 dark:bg-orange-900/50 text-orange-900 dark:text-orange-100",
+            hex: "#fed7aa",
+        },
+    ];
+    let currentColor = $state(highlightColors[0]);
+    let contextMenu = $state({
+        show: false,
+        x: 0,
+        y: 0,
+        target: null,
+        selection: null,
+    });
 
     let totalQuestions = $derived(
         test ? test.questions.reduce((sum, g) => sum + g.items.length, 0) : 0,
@@ -72,32 +116,90 @@
         return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
     }
 
-    function applyHighlight() {
+    function applyHighlight(colorClass = null) {
         const selection = window.getSelection();
-        if (!selection.rangeCount) return;
-        const range = selection.getRangeAt(0);
-        if (range.collapsed) return;
+        let range;
+
+        if (contextMenu.selection) {
+            range = contextMenu.selection;
+        } else if (selection.rangeCount > 0) {
+            range = selection.getRangeAt(0);
+        }
+
+        if (!range || range.collapsed) return;
+
+        // If we are changing color of an existing highlight
+        if (contextMenu.target && !contextMenu.selection) {
+            contextMenu.target.className = `${colorClass || currentColor.class} rounded-sm px-1 selection:bg-transparent transition-colors`;
+            closeContextMenu();
+            return;
+        }
+
+        // Check containment
         if (
             passageElement &&
             !passageElement.contains(range.commonAncestorContainer)
-        )
-            return;
+        ) {
+            let node = range.commonAncestorContainer;
+            let isInside = false;
+            while (node) {
+                if (node === passageElement) {
+                    isInside = true;
+                    break;
+                }
+                node = node.parentNode;
+            }
+            if (!isInside) return;
+        }
 
         const span = document.createElement("span");
-        span.className =
-            "bg-primary text-primary-foreground rounded-sm px-1 selection:bg-transparent";
+        const activeColor = colorClass || currentColor.class;
+        span.className = `${activeColor} rounded-sm px-1 selection:bg-transparent transition-colors`;
         span.dataset.highlight = "true";
 
         try {
             range.surroundContents(span);
         } catch (e) {
-            console.warn("Could not highlight across boundaries");
+            try {
+                const content = range.extractContents();
+                span.appendChild(content);
+                range.insertNode(span);
+            } catch (err) {
+                console.error("Highlight failed:", err);
+            }
         }
+
         selection.removeAllRanges();
+        closeContextMenu();
+    }
+
+    function removeHighlight(el) {
+        if (!el) return;
+        const parent = el.parentNode;
+        while (el.firstChild) parent.insertBefore(el.firstChild, el);
+        parent.removeChild(el);
+        closeContextMenu();
+    }
+
+    function removeHighlightsInRange() {
+        if (!contextMenu.selection || !passageElement) return;
+
+        const highlights = passageElement.querySelectorAll(
+            '[data-highlight="true"]',
+        );
+        highlights.forEach((h) => {
+            if (contextMenu.selection.intersectsNode(h)) {
+                const parent = h.parentNode;
+                while (h.firstChild) parent.insertBefore(h.firstChild, h);
+                parent.removeChild(h);
+            }
+        });
+        closeContextMenu();
     }
 
     function clearHighlights() {
         if (!passageElement) return;
+        if (!confirm("Xóa tất cả highlights?")) return;
         const highlights = passageElement.querySelectorAll(
             '[data-highlight="true"]',
         );
@@ -106,7 +208,65 @@
             while (h.firstChild) parent.insertBefore(h.firstChild, h);
             parent.removeChild(h);
         });
+        closeContextMenu();
     }
+
+    function hasHighlightsInRange(range) {
+        if (!range || !passageElement) return false;
+        const highlights = passageElement.querySelectorAll(
+            '[data-highlight="true"]',
+        );
+        for (let h of highlights) {
+            if (range.intersectsNode(h)) return true;
+        }
+        return false;
+    }
+
+    function handleContextMenu(e) {
+        // Block browser menu immediately
+        e.preventDefault();
+        e.stopPropagation();
+
+        const selection = window.getSelection();
+        const hasSelection = selection && selection.toString().length > 0;
+        const clickedHighlight =
+            e.target instanceof Element
+                ? e.target.closest('[data-highlight="true"]')
+                : null;
+
+        contextMenu = {
+            show: true,
+            x: e.clientX,
+            y: e.clientY,
+            target: clickedHighlight,
+            selection:
+                hasSelection && selection.rangeCount > 0
+                    ? selection.getRangeAt(0).cloneRange()
+                    : null,
+        };
+    }
+
+    function closeContextMenu() {
+        contextMenu.show = false;
+    }
+
+    $effect(() => {
+        window.addEventListener("contextmenu", handleContextMenu, {
+            capture: true,
+        });
+        return () =>
+            window.removeEventListener("contextmenu", handleContextMenu, {
+                capture: true,
+            });
+    });
+
+    $effect(() => {
+        const handleClickOutside = () => {
+            if (contextMenu.show) closeContextMenu();
+        };
+        window.addEventListener("click", handleClickOutside);
+        return () => window.removeEventListener("click", handleClickOutside);
+    });
 
     function handleSubmit() {
         if (submitted) return;
@@ -227,33 +387,95 @@
                     >
                         {@html test.content}
                     </div>
-
-                    <!-- Floating Tool -->
-                    <div
-                        class="fixed bottom-24 left-[25%] -translate-x-1/2 flex items-center gap-2 p-1.5 bg-card border shadow-2xl rounded-full backdrop-blur-md"
-                    >
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            onclick={applyHighlight}
-                            class="rounded-full h-10 w-10 hover:bg-primary/10"
-                            title="Highlight (Ctrl+H)"
-                        >
-                            <Highlighter class="h-5 w-5 text-primary" />
-                        </Button>
-                        <Separator orientation="vertical" class="h-6" />
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            onclick={clearHighlights}
-                            class="rounded-full h-10 w-10 hover:bg-destructive/10 hover:text-destructive"
-                            title="Xóa Highlight"
-                        >
-                            <TrashIcon class="h-4 w-4" />
-                        </Button>
-                    </div>
                 </div>
             </div>
+
+            <!-- Context Menu -->
+            {#if contextMenu.show}
+                <div
+                    class="fixed z-[1000] bg-popover border rounded-xl shadow-2xl p-1.5 min-w-[220px] animate-in fade-in zoom-in duration-150"
+                    style="left: {contextMenu.x}px; top: {contextMenu.y}px;"
+                    onclick={(e) => e.stopPropagation()}
+                >
+                    {#if contextMenu.target || contextMenu.selection}
+                        <div
+                            class="px-3 py-1.5 text-[10px] font-extrabold text-muted-foreground uppercase tracking-widest flex items-center justify-between"
+                        >
+                            <span
+                                >{contextMenu.target
+                                    ? "Đã Highlight"
+                                    : "Lựa chọn"}</span
+                            >
+                        </div>
+
+                        <div
+                            class="px-3 py-1 text-xs text-muted-foreground font-medium mb-1"
+                        >
+                            Màu sắc:
+                        </div>
+                        <div class="grid grid-cols-5 gap-1.5 px-3 pb-3 pt-1">
+                            {#each highlightColors as color}
+                                <button
+                                    class="w-8 h-8 rounded-full border border-black/10 hover:scale-110 transition-transform flex items-center justify-center relative shadow-sm"
+                                    style="background-color: {color.hex}"
+                                    title={color.name}
+                                    onclick={() => applyHighlight(color.class)}
+                                >
+                                    {#if contextMenu.target ? contextMenu.target.className.includes(color.class) : currentColor.id === color.id}
+                                        <div
+                                            class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-primary rounded-full border-2 border-white flex items-center justify-center"
+                                        >
+                                            <Check class="h-2 w-2 text-white" />
+                                        </div>
+                                    {/if}
+                                </button>
+                            {/each}
+                        </div>
+
+                        <Separator class="my-1" />
+
+                        {#if contextMenu.target && !contextMenu.selection}
+                            <button
+                                class="w-full flex items-center gap-3 px-3 py-2 text-sm text-destructive hover:bg-destructive/10 rounded-lg transition-colors font-semibold"
+                                onclick={() =>
+                                    removeHighlight(contextMenu.target)}
+                            >
+                                <X class="h-4 w-4" />
+                                <span>Xóa highlight này</span>
+                            </button>
+                        {:else if contextMenu.selection}
+                            <button
+                                class="w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-muted rounded-lg transition-colors font-semibold"
+                                onclick={() =>
+                                    applyHighlight(currentColor.class)}
+                            >
+                                <Highlighter class="h-4 w-4 text-primary" />
+                                <span>Highlight vùng chọn</span>
+                            </button>
+
+                            {#if hasHighlightsInRange(contextMenu.selection)}
+                                <button
+                                    class="w-full flex items-center gap-3 px-3 py-2 text-sm text-destructive hover:bg-destructive/10 rounded-lg transition-colors font-semibold"
+                                    onclick={removeHighlightsInRange}
+                                >
+                                    <X class="h-4 w-4" />
+                                    <span>Xóa highlight trong vùng chọn</span>
+                                </button>
+                            {/if}
+                        {/if}
+
+                        <Separator class="my-1 text-muted/30" />
+                    {/if}
+
+                    <button
+                        class="w-full flex items-center gap-3 px-3 py-2 text-sm text-muted-foreground hover:bg-muted rounded-lg transition-colors font-medium"
+                        onclick={clearHighlights}
+                    >
+                        <TrashIcon class="h-4 w-4" />
+                        <span>Xóa tất cả highlight</span>
+                    </button>
+                </div>
+            {/if}
 
             <!-- Right: Questions Container -->
             <div

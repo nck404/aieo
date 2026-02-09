@@ -137,6 +137,14 @@
                     class="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
                     >About</a
                 >
+                {#if $user && $user.is_admin}
+                    <a
+                        href="/admin/ielts"
+                        class="text-sm font-bold text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+                    >
+                        <ShieldCheck class="h-4 w-4" /> Admin
+                    </a>
+                {/if}
             </nav>
         </div>
 
@@ -296,23 +304,23 @@
                                 </div>
                             </DropdownMenu.Label>
                             <DropdownMenu.Separator />
-                            {#if $user.is_admin}
-                                <DropdownMenu.Item
-                                    href="/admin/ielts"
-                                    class="text-primary font-bold focus:bg-primary/10 focus:text-primary"
+                            <DropdownMenu.Item>
+                                <a
+                                    href="/account"
+                                    class="flex items-center w-full"
                                 >
-                                    <ShieldCheck class="mr-2 h-4 w-4" />
-                                    <span>Admin Panel</span>
-                                </DropdownMenu.Item>
-                                <DropdownMenu.Separator />
-                            {/if}
-                            <DropdownMenu.Item href="/account">
-                                <Settings class="mr-2 h-4 w-4" />
-                                <span>Settings</span>
+                                    <Settings class="mr-2 h-4 w-4" />
+                                    <span>Cài đặt tài khoản</span>
+                                </a>
                             </DropdownMenu.Item>
-                            <DropdownMenu.Item href="/ielts">
-                                <Trophy class="mr-2 h-4 w-4" />
-                                <span>My Progress</span>
+                            <DropdownMenu.Item>
+                                <a
+                                    href="/user"
+                                    class="flex items-center w-full"
+                                >
+                                    <Trophy class="mr-2 h-4 w-4" />
+                                    <span>Tiến độ học tập</span>
+                                </a>
                             </DropdownMenu.Item>
                             <DropdownMenu.Separator />
                             <DropdownMenu.Item
@@ -320,7 +328,7 @@
                                 class="text-destructive focus:bg-destructive/10 focus:text-destructive"
                             >
                                 <LogIn class="mr-2 h-4 w-4 rotate-180" />
-                                <span>Log out</span>
+                                <span>Đăng xuất</span>
                             </DropdownMenu.Item>
                         </DropdownMenu.Content>
                     </DropdownMenu.Root>

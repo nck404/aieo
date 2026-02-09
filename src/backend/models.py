@@ -16,6 +16,9 @@ class User(db.Model):
     job_title = db.Column(db.String(100), nullable=True)
     links = db.Column(db.JSON, nullable=True)
     is_admin = db.Column(db.Boolean, default=False)
+    
+    # Relationship to user assessment
+    assessment = db.relationship('UserAssessment', backref='user', uselist=False, lazy=True)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -34,7 +37,38 @@ class User(db.Model):
             "bio": self.bio,
             "job_title": self.job_title,
             "links": self.links,
-            "is_admin": self.is_admin
+            "is_admin": self.is_admin,
+            "has_assessment": self.assessment is not None
+        }
+
+class UserAssessment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, unique=True)
+    has_taken_exam = db.Column(db.Boolean, default=False)
+    exam_center = db.Column(db.String(100), nullable=True)
+    speaking_score = db.Column(db.Float, nullable=True)
+    reading_score = db.Column(db.Float, nullable=True)
+    listening_score = db.Column(db.Float, nullable=True)
+    writing_score = db.Column(db.Float, nullable=True)
+    target_score = db.Column(db.Float, nullable=True)
+    study_time_daily = db.Column(db.Float, nullable=True) # Hours
+    evaluation_text = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+    def to_dict(self):
+        return {
+            "has_taken_exam": self.has_taken_exam,
+            "exam_center": self.exam_center,
+            "scores": {
+                "speaking": self.speaking_score,
+                "reading": self.reading_score,
+                "listening": self.listening_score,
+                "writing": self.writing_score
+            },
+            "target_score": self.target_score,
+            "study_time_daily": self.study_time_daily,
+            "evaluation_text": self.evaluation_text,
+            "created_at": self.created_at.isoformat() if self.created_at else None
         }
 
 class VocabularyFolder(db.Model):

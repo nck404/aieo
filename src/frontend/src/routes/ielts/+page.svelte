@@ -1,234 +1,324 @@
 <script>
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card";
+    import { Input } from "$lib/components/ui/input";
+    import { Label } from "$lib/components/ui/label";
+    import { Checkbox } from "$lib/components/ui/checkbox";
     import {
-        BookOpen,
-        Headphones,
-        Brain,
-        TrendingUp,
-        Trophy,
         ArrowRight,
+        Check,
+        Trophy,
+        Clock,
+        GraduationCap,
+        MapPin,
     } from "lucide-svelte";
-    import { fade, fly } from "svelte/transition";
-    import { reveal } from "$lib/actions";
+    import { fade, fly, slide } from "svelte/transition";
+    import { goto } from "$app/navigation";
+    import { PUBLIC_API_URL } from "$env/static/public";
+    import { onMount } from "svelte";
 
-    const stats = [
-        {
-            label: "Vocabulary Learned",
-            value: "1,240",
-            icon: Brain,
-            color: "text-emerald-500",
-            bg: "bg-emerald-500/10",
-        },
-        {
-            label: "Reading Score",
-            value: "7.5",
-            icon: BookOpen,
-            color: "text-blue-500",
-            bg: "bg-blue-500/10",
-        },
-        {
-            label: "Listening Score",
-            value: "8.0",
-            icon: Headphones,
-            color: "text-purple-500",
-            bg: "bg-purple-500/10",
-        },
-    ];
+    let step = $state(1);
+    let loading = $state(false);
 
-    const recentExams = [
-        {
-            title: "Cambridge 18 Test 1",
-            score: "34/40",
-            date: "2 ngày trước",
-            type: "Reading",
-        },
-        {
-            title: "Official Guide Mock 2",
-            score: "32/40",
-            date: "5 ngày trước",
-            type: "Listening",
-        },
-    ];
+    // Form Data
+    let hasTakenExam = $state(false);
+    let examCenter = $state("");
+    let scores = $state({
+        speaking: "",
+        reading: "",
+        listening: "",
+        writing: "",
+    });
+    let targetScore = $state("");
+    let studyTime = $state("");
+    let goal = $state("");
+
+    onMount(async () => {
+        const token = localStorage.getItem("auth_token");
+        if (!token) return; // Let layout handle auth check
+
+        try {
+            const res = await fetch(`${PUBLIC_API_URL}/assessment/me`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                // Assessment exists, redirect to dashboard
+                goto("/user");
+            }
+        } catch (e) {
+            console.log("No previous assessment found");
+        }
+    });
+
+    async function handleSubmit() {
+        loading = true;
+        try {
+            const token = localStorage.getItem("auth_token");
+            const data = {
+                has_taken_exam: hasTakenExam,
+                exam_center: examCenter,
+                speaking_score: scores.speaking || 0,
+                reading_score: scores.reading || 0,
+                listening_score: scores.listening || 0,
+                writing_score: scores.writing || 0,
+                target_score: targetScore,
+                study_time_daily: studyTime,
+                goal: goal,
+            };
+
+            const res = await fetch(`${PUBLIC_API_URL}/assessment/submit`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(data),
+            });
+
+            if (res.ok) {
+                const result = await res.json();
+                // Redirect to dashboard
+                goto("/user");
+            } else {
+                console.error("Submission failed");
+            }
+        } catch (error) {
+            console.error("Error submitting form", error);
+        } finally {
+            loading = false;
+        }
+    }
+
+    function nextStep() {
+        if (step === 1 && !hasTakenExam) {
+            step = 3; // Skip score entry if never taken
+        } else {
+            step += 1;
+        }
+    }
+
+    function prevStep() {
+        if (step === 3 && !hasTakenExam) {
+            step = 1;
+        } else {
+            step -= 1;
+        }
+    }
 </script>
 
-<main class="min-h-screen pt-28 pb-12 px-4 bg-muted/20">
-    <div class="container mx-auto">
-        <!-- Welcome Header -->
-        <div class="mb-10" in:fade>
+<main
+    class="min-h-screen flex items-center justify-center pt-20 pb-12 px-4 bg-muted/20"
+>
+    <div class="w-full max-w-2xl" in:fly={{ y: 20, duration: 500 }}>
+        <div class="text-center mb-8">
             <h1 class="text-3xl font-bold tracking-tight mb-2">
-                Xin chào, Nguyễn Văn A! 👋
+                Khảo sát năng lực đầu vào
             </h1>
-            <p class="text-muted-foreground italic">
-                "Mục tiêu IELTS 8.0: Bạn đang hoàn thành 65% lộ trình học."
+            <p class="text-muted-foreground">
+                Giúp AIEO hiểu rõ trình độ của bạn để cá nhân hóa lộ trình học.
             </p>
         </div>
 
-        <!-- Stats Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            {#each stats as stat, i}
-                <div use:reveal={{ delay: i * 100 }}>
-                    <Card.Root
-                        class="border-none shadow-sm shadow-black/5 hover:shadow-md transition-shadow"
-                    >
-                        <Card.Content class="pt-6">
-                            <div class="flex items-center justify-between mb-4">
-                                <div
-                                    class="w-12 h-12 rounded-2xl {stat.bg} {stat.color} flex items-center justify-center"
-                                >
-                                    <stat.icon class="h-6 w-6" />
-                                </div>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    class="text-muted-foreground"
-                                >
-                                    <TrendingUp class="h-4 w-4" />
-                                </Button>
-                            </div>
-                            <div class="space-y-1">
-                                <p
-                                    class="text-sm font-medium text-muted-foreground"
-                                >
-                                    {stat.label}
-                                </p>
-                                <p class="text-3xl font-bold tracking-tight">
-                                    {stat.value}
-                                </p>
-                            </div>
-                        </Card.Content>
-                    </Card.Root>
-                </div>
-            {/each}
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Learning Paths -->
-            <div class="lg:col-span-2 space-y-6">
-                <h2 class="text-xl font-bold flex items-center gap-2">
-                    <Trophy class="h-5 w-5 text-yellow-500" />
-                    Lộ trình học hôm nay
-                </h2>
-
-                <div class="grid gap-4">
-                    <div
-                        use:reveal={{ delay: 100 }}
-                        class="group bg-card border rounded-2xl p-5 flex items-center gap-5 hover:border-primary transition-all cursor-pointer shadow-sm shadow-black/5"
-                    >
-                        <div
-                            class="w-14 h-14 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center shrink-0"
-                        >
-                            <BookOpen class="h-7 w-7" />
-                        </div>
-                        <div class="flex-1">
-                            <h3
-                                class="font-bold group-hover:text-primary transition-colors"
-                            >
-                                Reading: True/False/Not Given
-                            </h3>
-                            <p
-                                class="text-sm text-muted-foreground mb-3 italic"
-                            >
-                                Mục tiêu: Hoàn thành Passage 2 (20 phút)
-                            </p>
-                            <div
-                                class="h-2 w-full bg-muted rounded-full overflow-hidden"
-                            >
-                                <div
-                                    class="h-full bg-orange-500 w-[40%] rounded-full"
-                                ></div>
-                            </div>
-                        </div>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            class="rounded-full"
-                        >
-                            <ArrowRight class="h-5 w-5" />
-                        </Button>
-                    </div>
-
-                    <div
-                        use:reveal={{ delay: 200 }}
-                        class="group bg-card border rounded-2xl p-5 flex items-center gap-5 hover:border-primary transition-all cursor-pointer shadow-sm shadow-black/5"
-                    >
-                        <div
-                            class="w-14 h-14 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0"
-                        >
-                            <Headphones class="h-7 w-7" />
-                        </div>
-                        <div class="flex-1">
-                            <h3
-                                class="font-bold group-hover:text-primary transition-colors"
-                            >
-                                Listening: Multiple Choice (Section 3)
-                            </h3>
-                            <p
-                                class="text-sm text-muted-foreground mb-3 italic"
-                            >
-                                Mục tiêu: Đạt ít nhất 8/10 câu đúng
-                            </p>
-                            <div
-                                class="h-2 w-full bg-muted rounded-full overflow-hidden"
-                            >
-                                <div
-                                    class="h-full bg-blue-500 w-[75%] rounded-full"
-                                ></div>
-                            </div>
-                        </div>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            class="rounded-full"
-                        >
-                            <ArrowRight class="h-5 w-5" />
-                        </Button>
-                    </div>
-                </div>
+        <Card.Root class="border-none shadow-xl overflow-hidden">
+            <div class="h-2 bg-muted w-full">
+                <div
+                    class="h-full bg-primary transition-all duration-500 ease-out"
+                    style="width: {(step / 3) * 100}%"
+                ></div>
             </div>
 
-            <!-- Recent Activity -->
-            <div class="space-y-6">
-                <h2 class="text-xl font-bold">Lịch sử làm bài</h2>
-                <div class="space-y-4">
-                    {#each recentExams as exam}
-                        <div
-                            class="bg-card border rounded-xl p-4 flex justify-between items-center shadow-sm shadow-black/5"
-                        >
-                            <div>
-                                <h4 class="font-bold text-sm mb-1">
-                                    {exam.title}
-                                </h4>
-                                <div
-                                    class="flex items-center gap-2 text-xs text-muted-foreground"
-                                >
-                                    <span
-                                        class="font-bold text-primary uppercase"
-                                        >{exam.type}</span
-                                    >
-                                    <span>•</span>
-                                    <span>{exam.date}</span>
-                                </div>
+            <Card.Content class="p-8">
+                {#if step === 1}
+                    <div class="space-y-6" in:fade>
+                        <div class="text-center space-y-2">
+                            <div
+                                class="w-16 h-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-4"
+                            >
+                                <GraduationCap class="h-8 w-8" />
                             </div>
-                            <div class="text-right">
-                                <div class="text-lg font-bold text-emerald-500">
-                                    {exam.score}
-                                </div>
-                                <div
-                                    class="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter"
+                            <h2 class="text-2xl font-bold">
+                                Bạn đã từng thi IELTS chưa?
+                            </h2>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+                            <button
+                                class="p-6 border-2 rounded-xl hover:border-primary hover:bg-primary/5 transition-all text-left space-y-2 {hasTakenExam ===
+                                true
+                                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                    : 'border-muted'}"
+                                onclick={() => (hasTakenExam = true)}
+                            >
+                                <span class="font-bold block text-lg"
+                                    >Đã từng thi</span
                                 >
-                                    Kết quả
-                                </div>
+                                <span class="text-muted-foreground text-sm"
+                                    >Tôi đã có kết quả thi chính thức từ IDP/BC.</span
+                                >
+                            </button>
+
+                            <button
+                                class="p-6 border-2 rounded-xl hover:border-primary hover:bg-primary/5 transition-all text-left space-y-2 {hasTakenExam ===
+                                false
+                                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                    : 'border-muted'}"
+                                onclick={() => (hasTakenExam = false)}
+                            >
+                                <span class="font-bold block text-lg"
+                                    >Chưa từng thi</span
+                                >
+                                <span class="text-muted-foreground text-sm"
+                                    >Tôi mới bắt đầu hoặc chỉ làm bài thi thử.</span
+                                >
+                            </button>
+                        </div>
+                    </div>
+                {:else if step === 2}
+                    <div class="space-y-6" in:fly={{ x: 20 }}>
+                        <div class="text-center mb-6">
+                            <h2 class="text-2xl font-bold">
+                                Kết quả thi gần nhất
+                            </h2>
+                            <p class="text-muted-foreground">
+                                Nhập điểm số thành phần của bạn.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <Label>Reading</Label>
+                                <Input
+                                    type="number"
+                                    step="0.5"
+                                    bind:value={scores.reading}
+                                    placeholder="Examples: 6.5"
+                                />
+                            </div>
+                            <div class="space-y-2">
+                                <Label>Listening</Label>
+                                <Input
+                                    type="number"
+                                    step="0.5"
+                                    bind:value={scores.listening}
+                                    placeholder="Examples: 6.0"
+                                />
+                            </div>
+                            <div class="space-y-2">
+                                <Label>Speaking</Label>
+                                <Input
+                                    type="number"
+                                    step="0.5"
+                                    bind:value={scores.speaking}
+                                    placeholder="Examples: 5.5"
+                                />
+                            </div>
+                            <div class="space-y-2">
+                                <Label>Writing</Label>
+                                <Input
+                                    type="number"
+                                    step="0.5"
+                                    bind:value={scores.writing}
+                                    placeholder="Examples: 6.0"
+                                />
                             </div>
                         </div>
-                    {/each}
-                    <Button
-                        variant="outline"
-                        class="w-full text-xs font-bold uppercase tracking-widest h-10"
-                        >Xem tất cả</Button
+
+                        <div class="space-y-2">
+                            <Label>Thi tại (IDP/BC/Khác)</Label>
+                            <div class="relative">
+                                <MapPin
+                                    class="absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                                />
+                                <Input
+                                    class="pl-9"
+                                    bind:value={examCenter}
+                                    placeholder="Nhập tên trung tâm tổ chức thi..."
+                                />
+                            </div>
+                        </div>
+                    </div>
+                {:else if step === 3}
+                    <div class="space-y-6" in:fly={{ x: 20 }}>
+                        <div class="text-center mb-6">
+                            <h2 class="text-2xl font-bold">
+                                Mục tiêu & Kế hoạch
+                            </h2>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="space-y-2">
+                                <Label class="text-base font-medium"
+                                    >Mục tiêu Band Score của bạn?</Label
+                                >
+                                <div class="relative">
+                                    <Trophy
+                                        class="absolute left-3 top-3 h-4 w-4 text-amber-500"
+                                    />
+                                    <Input
+                                        type="number"
+                                        step="0.5"
+                                        class="pl-9"
+                                        bind:value={targetScore}
+                                        placeholder="Examples: 7.0"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label class="text-base font-medium"
+                                    >Thời gian học mỗi ngày (giờ)?</Label
+                                >
+                                <div class="relative">
+                                    <Clock
+                                        class="absolute left-3 top-3 h-4 w-4 text-blue-500"
+                                    />
+                                    <Input
+                                        type="number"
+                                        step="0.5"
+                                        class="pl-9"
+                                        bind:value={studyTime}
+                                        placeholder="Examples: 2"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label class="text-base font-medium"
+                                    >Mục đích học IELTS?</Label
+                                >
+                                <Input
+                                    bind:value={goal}
+                                    placeholder="Du học, Định cư, Xin việc..."
+                                />
+                            </div>
+                        </div>
+                    </div>
+                {/if}
+            </Card.Content>
+
+            <Card.Footer class="flex justify-between bg-muted/30 p-6 border-t">
+                {#if step > 1}
+                    <Button variant="outline" onclick={prevStep}
+                        >Quay lại</Button
                     >
-                </div>
-            </div>
-        </div>
+                {:else}
+                    <div></div>
+                {/if}
+
+                {#if step < 3}
+                    <Button onclick={nextStep}
+                        >Tiếp tục <ArrowRight class="ml-2 h-4 w-4" /></Button
+                    >
+                {:else}
+                    <Button onclick={handleSubmit} disabled={loading}>
+                        {#if loading}
+                            Đang xử lý...
+                        {:else}
+                            Hoàn tất <Check class="ml-2 h-4 w-4" />
+                        {/if}
+                    </Button>
+                {/if}
+            </Card.Footer>
+        </Card.Root>
     </div>
 </main>

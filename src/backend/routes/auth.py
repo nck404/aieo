@@ -3,6 +3,7 @@ import requests
 from flask import Blueprint, request, jsonify
 from models import db, User
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
+from datetime import datetime, timedelta
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -14,6 +15,11 @@ def register():
     
     # Verify Google reCAPTCHA
     secret_key = os.getenv('RECAPTCHA_SECRET_KEY', '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe')
+    
+    # Fix for bad placeholder in .env
+    if secret_key == '6LeIxAcTAAAAAGG-vFI1TnRWxMZ5hwS3UT2669po':
+        secret_key = '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe'
+        
     token = data['recaptcha_token']
     
     verify_response = requests.post(
@@ -43,10 +49,10 @@ def register():
 @auth_bp.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
-    if not data or not data.get('username') or not data.get('password'):
-        return jsonify({"msg": "Missing username or password"}), 400
+    if not data or not data.get('email') or not data.get('password'):
+        return jsonify({"msg": "Missing email or password"}), 400
 
-    user = User.query.filter_by(username=data['username']).first()
+    user = User.query.filter_by(email=data['email']).first()
     if user and user.check_password(data['password']):
         user.last_login_ip = request.remote_addr
         db.session.commit()
@@ -54,7 +60,7 @@ def login():
         access_token = create_access_token(identity=str(user.id))
         return jsonify(access_token=access_token), 200
 
-    return jsonify({"msg": "Bad username or password"}), 401
+    return jsonify({"msg": "Bad email or password"}), 401
 
 @auth_bp.route('/me', methods=['GET'])
 @jwt_required()
@@ -74,28 +80,27 @@ def update_profile():
         return jsonify({"msg": "User not found"}), 404
 
     data = request.get_json()
-    if 'username' in data and data['username'] != user.username:
-        # Check cooldown
+    
+    # Check cooldown for Username changes
+    current_time = datetime.utcnow()
+    
+    # Logic: If username is different, check cooldown
+    is_username_changed = 'username' in data and data['username'] != user.username
+    
+    if is_username_changed:
         if user.username_last_updated:
-            from datetime import datetime, timedelta
-            diff = datetime.utcnow() - user.username_last_updated
-            if diff < timedelta(days=14):
-                remaining = 14 - diff.days
-                return jsonify({"msg": f"Bạn mới đổi tên gần đây. Hãy đợi thêm {remaining} ngày nữa."}), 400
-
+            diff = current_time - user.username_last_updated
+            if diff < timedelta(days=7):
+                remaining = 7 - diff.days
+                return jsonify({"msg": f"Bạn cập nhật tên quá thường xuyên. Hãy thử lại sau {remaining} ngày."}), 400
+    
         existing_user = User.query.filter_by(username=data['username']).first()
         if existing_user and existing_user.id != user.id:
             return jsonify({"msg": "Username already exists"}), 400
-        
         user.username = data['username']
-        from datetime import datetime
-        user.username_last_updated = datetime.utcnow()
-    
-    if 'email' in data:
-        existing_user = User.query.filter_by(email=data['email']).first()
-        if existing_user and existing_user.id != user.id:
-            return jsonify({"msg": "Email already exists"}), 400
-        user.email = data['email']
+        user.username_last_updated = current_time
+        user.username = data['username']
+        user.username_last_updated = current_time
         
     if 'avatar_url' in data:
         user.avatar_url = data['avatar_url']
@@ -108,7 +113,6 @@ def update_profile():
     
     if 'links' in data:
         user.links = data['links']
-
 
     db.session.commit()
     return jsonify(user.to_dict()), 200

@@ -83,19 +83,6 @@
                 <p class="text-muted-foreground text-lg">
                     Hệ thống bài học đa dạng được tối ưu cho kỳ thi IELTS.
                 </p>
-                {#if $user && $user.is_admin}
-                    <div class="pt-4">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onclick={() =>
-                                (window.location.href = "/admin/ielts")}
-                            class="gap-2"
-                        >
-                            <Plus class="h-4 w-4" /> Admin Room
-                        </Button>
-                    </div>
-                {/if}
             </div>
 
             <div class="relative w-full max-w-sm">

@@ -13,6 +13,7 @@
         BookOpen,
         Headset,
         Loader2,
+        Layers,
     } from "lucide-svelte";
     import { onMount } from "svelte";
 
@@ -163,11 +164,21 @@
             <h1 class="text-3xl font-bold flex items-center gap-2">
                 <BookOpen class="h-8 w-8 text-primary" /> Admin IELTS Lab
             </h1>
-            <Button
-                variant="outline"
-                onclick={() => (window.location.href = "/")}
-                >Back to Home</Button
-            >
+            <div class="flex items-center gap-3">
+                <Button
+                    variant="outline"
+                    onclick={() =>
+                        (window.location.href = "/admin/vocabulary/flashcards")}
+                    class="font-bold border-primary/20 text-primary"
+                >
+                    <Layers class="h-4 w-4 mr-2" /> Flashcard Management
+                </Button>
+                <Button
+                    variant="outline"
+                    onclick={() => (window.location.href = "/")}
+                    >Back to Home</Button
+                >
+            </div>
         </div>
 
         <Tabs.Root bind:value={activeTab} onValueChange={resetForm}>

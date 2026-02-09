@@ -24,6 +24,7 @@
         Sparkles,
         Eye,
         X,
+        Layers,
     } from "lucide-svelte";
     import { flip } from "svelte/animate";
     import { fade, slide, scale } from "svelte/transition";
@@ -108,15 +109,27 @@
                     Kéo thả để sắp xếp từ vựng vào các thư mục.
                 </p>
             </div>
-            <div
-                class="flex items-center gap-2 bg-muted/50 p-1 rounded-lg border"
-            >
-                <Button variant="ghost" size="sm" class="font-bold"
-                    >Board View</Button
+            <div class="flex items-center gap-4">
+                <Button
+                    variant="outline"
+                    class="font-extrabold gap-2 border-primary/20 text-primary hover:bg-primary/5 shadow-sm"
+                    onclick={() =>
+                        (window.location.href = "/vocabulary/flashcards")}
                 >
-                <Button variant="ghost" size="sm" class="text-muted-foreground"
-                    >List View</Button
+                    <Layers class="h-4 w-4" /> Practice Flashcards
+                </Button>
+                <div
+                    class="flex items-center gap-2 bg-muted/50 p-1 rounded-lg border"
                 >
+                    <Button variant="ghost" size="sm" class="font-bold"
+                        >Board View</Button
+                    >
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        class="text-muted-foreground">List View</Button
+                    >
+                </div>
             </div>
         </header>
 

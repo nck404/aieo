@@ -40,6 +40,8 @@ with app.app_context():
 app.register_blueprint(auth_bp, url_prefix='/auth')
 app.register_blueprint(vocab_bp, url_prefix='/vocab')
 app.register_blueprint(ielts_bp, url_prefix='/ielts')
+from routes.assessment import assessment_bp
+app.register_blueprint(assessment_bp, url_prefix='/assessment')
 
 
 @app.route('/')

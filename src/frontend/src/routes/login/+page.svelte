@@ -9,24 +9,24 @@
     import { login } from "$lib/auth";
     import { goto } from "$app/navigation";
 
-    let usernameOrEmail = $state("");
+    let email = $state("");
     let password = $state("");
     let loading = $state(false);
     let errorMessage = $state("");
 
     async function handleLogin() {
-        if (!usernameOrEmail || !password) {
-            errorMessage = "Vui lòng nhập tên đăng nhập và mật khẩu";
+        if (!email || !password) {
+            errorMessage = "Vui lòng nhập email và mật khẩu";
             return;
         }
 
         loading = true;
         errorMessage = "";
 
-        const res = await login(usernameOrEmail, password);
+        const res = await login(email, password);
 
         if (res.success) {
-            goto("/ielts");
+            goto("/user");
         } else {
             errorMessage = res.error || "Đăng nhập thất bại";
             loading = false;
@@ -64,12 +64,12 @@
                 {/if}
 
                 <div class="grid gap-2">
-                    <Label for="username">Tên đăng nhập hoặc Email</Label>
+                    <Label for="email">Email</Label>
                     <Input
-                        id="username"
-                        type="text"
-                        placeholder="username"
-                        bind:value={usernameOrEmail}
+                        id="email"
+                        type="email"
+                        placeholder="example@email.com"
+                        bind:value={email}
                         class="h-11"
                     />
                 </div>
